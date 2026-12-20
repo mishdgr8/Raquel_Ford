@@ -365,3 +365,49 @@
     color: #dc2626;
     cursor: pointer;
 }
+
+.schedule {
+    margin-top: 1.25rem;
+    padding: 0.875rem 1rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    background: #f8fafc;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.scheduleToggle {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #0f172a;
+    cursor: pointer;
+}
+
+.scheduleInput {
+    padding: 0.5rem 0.625rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font: inherit;
+    font-size: 0.875rem;
+    color: #0f172a;
+    background: #fff;
+}
+
+.scheduleStatus {
+    margin: 0;
+    font-size: 0.75rem;
+    line-height: 1.45;
+    color: #92400e;
+    background: #fef3c7;
+    border-radius: 6px;
+    padding: 0.5rem 0.625rem;
+}
+
+.scheduleLive {
+    color: #166534;
+    background: #dcfce7;
+}

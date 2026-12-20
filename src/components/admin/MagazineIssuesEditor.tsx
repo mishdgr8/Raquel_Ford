@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import Image from "next/image";
-import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Eye, EyeOff, FileText, Images, Plus, Trash2, X } from "lucide-react";
+import { ArrowDown, CalendarClock, ArrowUp, ChevronDown, ChevronRight, Eye, EyeOff, FileText, Images, Plus, Trash2, X } from "lucide-react";
 import { Input } from "../ui/Input";
 import { MediaLibraryModal } from "./MediaLibraryModal";
 import { mediaService } from "@/lib/services/media";
@@ -16,6 +16,7 @@ import {
     SUPPORT_DEFAULTS,
     SupportOption,
     getCurrentIssue,
+    isCurrentIssueReleased,
     isGoogleDriveUrl,
     newIssueId,
 } from "@/lib/magazine";
@@ -93,6 +94,7 @@ export function MagazineIssuesEditor({ config, onChange }: MagazineIssuesEditorP
             coverImage: "",
             previewImages: [],
             downloadUrl: "",
+            releaseAt: undefined,
             pastIssues: [archived, ...pastIssues],
         });
         setExpandedPast(null);
@@ -120,7 +122,7 @@ export function MagazineIssuesEditor({ config, onChange }: MagazineIssuesEditorP
                 <div className={styles.sectionHeader}>
                     <div>
                         <h4 className={styles.sectionTitle}>Current issue</h4>
-                        <p className={styles.hint}>Shown first on the homepage with the NEW RELEASE tag.</p>
+                        <p className={styles.hint}>Shown first on the homepage with the NEW RELEASE tag (once released, if scheduled).</p>
                     </div>
                 </div>
                 <IssueFields
@@ -128,6 +130,10 @@ export function MagazineIssuesEditor({ config, onChange }: MagazineIssuesEditorP
                     onChange={(patch) => updateIssue(CURRENT_ISSUE_ID, patch)}
                     onOpenLibrary={(slot) => setLibraryTarget({ issueId: CURRENT_ISSUE_ID, slot })}
                     labelPlaceholder="e.g. 2026 Edition"
+                />
+                <ReleaseSchedule
+                    releaseAt={config.releaseAt}
+                    onChange={(releaseAt) => onChange({ ...config, releaseAt })}
                 />
                 <button type="button" className={styles.newIssueButton} onClick={startNewIssue}>
                     <Plus size={16} />
@@ -632,5 +638,62 @@ function SupportEditor({ support, onChange }: { support: MagazineSupportConfig; 
                 </div>
             )}
         </section>
+    );
+}
+
+/** ISO string -> value for <input type="datetime-local"> in the admin's own time zone. */
+function toLocalInputValue(iso?: string) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function ReleaseSchedule({ releaseAt, onChange }: { releaseAt?: string; onChange: (value: string | undefined) => void }) {
+    const scheduled = !!releaseAt;
+    const released = isCurrentIssueReleased({ releaseAt });
+    const when = releaseAt
+        ? new Date(releaseAt).toLocaleString(undefined, { dateStyle: "full", timeStyle: "short" })
+        : "";
+
+    const toggle = (on: boolean) => {
+        if (!on) return onChange(undefined);
+        // Default: tomorrow at 9:00 in the admin's time zone.
+        const d = new Date();
+        d.setDate(d.getDate() + 1);
+        d.setHours(9, 0, 0, 0);
+        onChange(d.toISOString());
+    };
+
+    return (
+        <div className={styles.schedule}>
+            <label className={styles.scheduleToggle}>
+                <input type="checkbox" checked={scheduled} onChange={(e) => toggle(e.target.checked)} />
+                <CalendarClock size={16} />
+                Schedule release
+            </label>
+            {scheduled && (
+                <>
+                    <input
+                        type="datetime-local"
+                        className={styles.scheduleInput}
+                        value={toLocalInputValue(releaseAt)}
+                        onChange={(e) => {
+                            const d = new Date(e.target.value);
+                            if (!Number.isNaN(d.getTime())) onChange(d.toISOString());
+                        }}
+                    />
+                    <p className={`${styles.scheduleStatus} ${released ? styles.scheduleLive : ""}`}>
+                        {released
+                            ? `Live: the release time (${when}) has passed, so readers can see this issue.`
+                            : `Hidden until ${when}. Until then readers see the newest past issue, and this issue's download link doesn't work. It goes live by itself within a minute of that time.`}
+                    </p>
+                </>
+            )}
+            {!scheduled && (
+                <p className={styles.hint}>Turn on to keep this issue hidden from readers until a date and time you choose.</p>
+            )}
+        </div>
     );
 }

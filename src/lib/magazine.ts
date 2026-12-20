@@ -70,6 +70,11 @@ export function validSupportOptions(support?: MagazineSupportConfig): SupportOpt
 
 export interface MagazinePromoConfig {
     issueLabel?: string;
+    /**
+     * ISO date-time. Until then the current issue is hidden from readers and
+     * the newest visible past issue is shown in its place.
+     */
+    releaseAt?: string;
     title?: string;
     description?: string;
     coverImage?: string;
@@ -110,10 +115,23 @@ export function getCurrentIssue(config: MagazinePromoConfig): MagazineIssue {
     };
 }
 
-/** Current issue first, followed by visible past issues. */
-export function getVisibleIssues(config: MagazinePromoConfig): MagazineIssue[] {
+/** The scheduled release time in ms, or null when the issue is not scheduled. */
+export function releaseTime(config: MagazinePromoConfig): number | null {
+    if (!config.releaseAt) return null;
+    const t = Date.parse(config.releaseAt);
+    return Number.isNaN(t) ? null : t;
+}
+
+/** Whether readers can see the current issue at the given time. */
+export function isCurrentIssueReleased(config: MagazinePromoConfig, now: number = Date.now()) {
+    const t = releaseTime(config);
+    return t === null || now >= t;
+}
+
+/** Current issue first (once released), followed by visible past issues. */
+export function getVisibleIssues(config: MagazinePromoConfig, now: number = Date.now()): MagazineIssue[] {
     const past = (config.pastIssues || []).filter((issue) => !issue.hidden);
-    return [getCurrentIssue(config), ...past];
+    return isCurrentIssueReleased(config, now) ? [getCurrentIssue(config), ...past] : past;
 }
 
 /** The URL-safe identifier used in /magazine/download/[slug]. */
@@ -123,8 +141,8 @@ export function issueSlug(issue: MagazineIssue) {
     return fromLabel ? `${fromLabel}-${issue.id}` : issue.id;
 }
 
-export function findIssueBySlug(config: MagazinePromoConfig, slug: string): MagazineIssue | null {
-    if (slug === CURRENT_ISSUE_ID) return getCurrentIssue(config);
+export function findIssueBySlug(config: MagazinePromoConfig, slug: string, now: number = Date.now()): MagazineIssue | null {
+    if (slug === CURRENT_ISSUE_ID) return isCurrentIssueReleased(config, now) ? getCurrentIssue(config) : null;
     const past = config.pastIssues || [];
     return (
         past.find((issue) => issueSlug(issue) === slug) ||
@@ -195,4 +213,9 @@ export function toDirectDownloadUrl(rawUrl: string, fileName: string): string {
     }
 
     return rawUrl;
+}
+
+/** Current time for a server render; kept here so components stay pure. */
+export function getRenderTime() {
+    return Date.now();
 }
