@@ -4,6 +4,9 @@
 }
 
 .card {
+    /* Lets the donation strip size itself from the card's width, not the window's
+       (the card is narrower than the window in the admin preview). */
+    container: magcard / inline-size;
     display: grid;
     grid-template-columns: 1.2fr 1fr;
     gap: 2rem;
@@ -234,9 +237,8 @@
 .support {
     grid-column: 1 / -1;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 2.5rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
     margin: 0 1rem 1.5rem;
     padding: 2rem 0 0.75rem;
     border-top: 1px solid var(--border);
@@ -244,6 +246,7 @@
 
 .supportText {
     max-width: 640px;
+    min-width: 0;
 }
 
 .supportTag {
@@ -256,6 +259,7 @@
     letter-spacing: 0.3em;
     color: #9B0C95;
     margin-bottom: 0.6rem;
+    white-space: nowrap;
 }
 
 .supportHeading {
@@ -276,13 +280,10 @@
 
 .supportMethods {
     display: grid;
-    grid-template-columns: minmax(280px, 380px);
-    align-items: start;
+    grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+    align-items: stretch;
     gap: 1rem;
-}
-
-.supportMethodsTwo {
-    grid-template-columns: repeat(2, minmax(260px, 360px));
+    min-width: 0;
 }
 
 .method {
@@ -318,6 +319,39 @@
     margin-bottom: 0.35rem;
 }
 
+/* Side-by-side cards share rows (header, hint, action, footer), so the
+   button and the account box start at the same height, whatever the text length. */
+@supports (grid-template-rows: subgrid) {
+    .supportMethods {
+        grid-template-rows: auto auto auto 1fr;
+    }
+
+    .method {
+        display: grid;
+        grid-row: span 4;
+        grid-template-rows: subgrid;
+        row-gap: 0.5rem;
+        align-content: start;
+    }
+}
+
+.methodFooter {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.4rem;
+    align-self: end;
+    margin-top: 0.35rem;
+    font-family: var(--font-serif);
+    font-size: 0.78rem;
+    line-height: 1.5;
+    color: var(--muted-foreground);
+}
+
+.methodFooter svg {
+    flex-shrink: 0;
+    margin-top: 0.2rem;
+}
+
 .methodButtons {
     display: flex;
     flex-direction: column;
@@ -348,6 +382,7 @@
 
 .accountNumberRow {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
@@ -355,12 +390,12 @@
 
 .accountNumber {
     font-family: var(--font-sans);
-    font-size: 1.35rem;
+    font-size: 1.3rem;
     font-weight: 600;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.1em;
     font-variant-numeric: tabular-nums;
     color: var(--primary);
-    overflow-wrap: anywhere;
+    white-space: nowrap;
 }
 
 .copyButton {
@@ -511,9 +546,7 @@
         margin: 0 auto;
     }
 
-    .supportMethods,
-    .supportMethodsTwo {
-        grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+    .supportMethods {
         width: 100%;
         max-width: 760px;
         margin: 0 auto;
@@ -554,5 +587,30 @@
 
     .description {
         font-size: 0.95rem;
+    }
+}
+
+/* Wide card: message on the left, ways to give on the right.
+   Placed last so it wins over the narrow-window rules above. */
+@container magcard (min-width: 1050px) {
+    .support {
+        grid-template-columns: minmax(240px, 1fr) minmax(0, 2fr);
+        align-items: center;
+        gap: 3rem;
+        text-align: left;
+        margin: 0 1rem 1.5rem;
+    }
+
+    .supportText {
+        margin: 0;
+    }
+
+    .supportMethods {
+        max-width: none;
+        margin: 0;
+    }
+
+    .supportMethods:not(.supportMethodsTwo) {
+        max-width: 440px;
     }
 }

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import styles from "./MagazinePromo.module.css";
-import { Check, Copy, CreditCard, Heart, Landmark } from "lucide-react";
+import { Check, Copy, CreditCard, Heart, Landmark, Lock } from "lucide-react";
 import { Button } from "../ui/Button";
 import {
     BankAccount,
@@ -179,6 +179,10 @@ function SupportPanel({ support }: { support: MagazineSupportConfig }) {
                                 </a>
                             ))}
                         </div>
+                        <p className={styles.methodFooter}>
+                            <Lock size={12} aria-hidden="true" />
+                            Secure checkout. We never see your card details.
+                        </p>
                     </div>
                 )}
 
@@ -194,7 +198,7 @@ function SupportPanel({ support }: { support: MagazineSupportConfig }) {
                                 <BankAccountCard key={i} account={account} />
                             ))}
                         </div>
-                        {support.transferNote?.trim() && <p className={styles.transferNote}>{support.transferNote.trim()}</p>}
+                        {support.transferNote?.trim() && <p className={`${styles.methodFooter} ${styles.transferNote}`}>{support.transferNote.trim()}</p>}
                     </div>
                 )}
             </div>
