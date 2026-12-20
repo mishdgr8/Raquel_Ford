@@ -7,6 +7,7 @@ import { RSSFeedWidget } from "@/components/blocks/RSSFeedWidget";
 import { serializeFirestoreData } from "@/lib/utils";
 import { getInstagramFeed } from "@/app/actions/instagram";
 import styles from "./HomePage.module.css";
+import { getRenderTime } from "@/lib/magazine";
 
 // ISR: cache page and revalidate every 60 seconds
 export const revalidate = 60;
@@ -77,6 +78,8 @@ export default async function HomePage() {
     }
 
     const serializedLatest = serializeFirestoreData(latestArticles);
+    // Render time for scheduled magazine releases (pages regenerate every 60s).
+    const renderedAt = getRenderTime();
     const serializedSidebar = serializeFirestoreData(sidebarArticles);
 
     return (
@@ -88,6 +91,7 @@ export default async function HomePage() {
                     initialLatestArticles={serializedLatest}
                     initialSidebarArticles={serializedSidebar}
                     initialIGFeeds={igFeeds}
+                    now={renderedAt}
                 />
             )}
 
@@ -99,6 +103,7 @@ export default async function HomePage() {
                     initialLatestArticles={serializedLatest}
                     initialSidebarArticles={serializedSidebar}
                     initialIGFeeds={igFeeds}
+                    now={renderedAt}
                 />
             )}
 
@@ -126,6 +131,7 @@ export default async function HomePage() {
                 initialLatestArticles={serializedLatest}
                 initialSidebarArticles={serializedSidebar}
                 initialIGFeeds={igFeeds}
+                now={renderedAt}
             />
         </>
     );

@@ -7,6 +7,8 @@ import { Check, Copy, CreditCard, Heart, Landmark, Lock } from "lucide-react";
 import { Button } from "../ui/Button";
 import {
     BankAccount,
+    CURRENT_ISSUE_ID,
+    MagazineIssue,
     MagazinePromoConfig,
     MagazineSupportConfig,
     SUPPORT_DEFAULTS,
@@ -19,13 +21,23 @@ import {
 
 interface MagazinePromoProps {
     config: MagazinePromoConfig;
+    /** Render time from the server, used for scheduled releases. */
+    now?: number;
 }
 
-export function MagazinePromo({ config }: MagazinePromoProps) {
-    const issues = getVisibleIssues(config);
+export function MagazinePromo({ config, now }: MagazinePromoProps) {
+    const issues = getVisibleIssues(config, now);
+    if (issues.length === 0) return null;
+    // Keyed so the selection resets when a scheduled issue goes live.
+    return <MagazinePromoCard key={issues[0].id} config={config} issues={issues} />;
+}
+
+function MagazinePromoCard({ config, issues }: { config: MagazinePromoConfig; issues: MagazineIssue[] }) {
     const [selectedId, setSelectedId] = useState(issues[0].id);
     const issue = issues.find((i) => i.id === selectedId) || issues[0];
     const isLatest = issue.id === issues[0].id;
+    // While a new issue is scheduled, the newest past issue leads the card.
+    const isNewRelease = isLatest && issue.id === CURRENT_ISSUE_ID;
 
     // Preview image the reader clicked; null shows the cover.
     const [previewImage, setPreviewImage] = useState<string | null>(null);
@@ -40,7 +52,7 @@ export function MagazinePromo({ config }: MagazinePromoProps) {
 
     const previews = issue.previewImages || [];
     const opensExternalPage = isGoogleDriveUrl(issue.downloadUrl);
-    const tag = isLatest ? "NEW RELEASE" : `PAST ISSUE${issue.label ? ` · ${issue.label.toUpperCase()}` : ""}`;
+    const tag = isNewRelease ? "NEW RELEASE" : isLatest ? "LATEST ISSUE" : `PAST ISSUE${issue.label ? ` · ${issue.label.toUpperCase()}` : ""}`;
 
     return (
         <section className={styles.section}>
