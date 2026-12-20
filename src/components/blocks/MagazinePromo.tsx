@@ -1,62 +1,95 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Image from "next/image";
 import styles from "./MagazinePromo.module.css";
 import { Button } from "../ui/Button";
+import {
+    MagazinePromoConfig,
+    getVisibleIssues,
+    isGoogleDriveUrl,
+    issueDownloadPath,
+} from "@/lib/magazine";
 
 interface MagazinePromoProps {
-    config: {
-        title?: string;
-        description?: string;
-        downloadUrl?: string;
-        coverImage?: string;
-        previewImages?: string[];
-    };
+    config: MagazinePromoConfig;
 }
 
 export function MagazinePromo({ config }: MagazinePromoProps) {
-    const [activeImage, setActiveImage] = useState<string | null>(config.coverImage || null);
+    const issues = getVisibleIssues(config);
+    const [selectedId, setSelectedId] = useState(issues[0].id);
+    const issue = issues.find((i) => i.id === selectedId) || issues[0];
+    const isLatest = issue.id === issues[0].id;
 
-    // Update active image if the config prop changes (e.g., in admin)
-    useEffect(() => {
-        if (config.coverImage) {
-            setActiveImage(config.coverImage);
-        }
-    }, [config.coverImage]);
+    // Preview image the reader clicked; null shows the cover.
+    const [previewImage, setPreviewImage] = useState<string | null>(null);
+    const coverImage = issue.coverImage || null;
+    const activeImage = previewImage || coverImage;
+    const showingPreview = previewImage !== null && previewImage !== coverImage;
+
+    const selectIssue = (id: string) => {
+        setSelectedId(id);
+        setPreviewImage(null);
+    };
+
+    const previews = issue.previewImages || [];
+    const opensExternalPage = isGoogleDriveUrl(issue.downloadUrl);
+    const tag = isLatest ? "NEW RELEASE" : `PAST ISSUE${issue.label ? ` · ${issue.label.toUpperCase()}` : ""}`;
 
     return (
         <section className={styles.section}>
             <div className="container">
                 <div className={styles.card}>
                     <div className={styles.content}>
-                        <span className={styles.tag}>NEW RELEASE</span>
-                        <h2 className={styles.title}>{config.title || "THE RAQUEL FORD MAGAZINE"}</h2>
+                        <span className={styles.tag}>{tag}</span>
+                        <h2 className={styles.title}>{issue.title || "THE RAQUEL FORD MAGAZINE"}</h2>
                         <p className={styles.description}>
-                            {config.description || "Download our latest digital issue featuring exclusive interviews, fashion trends, and culinary secrets."}
+                            {issue.description || "Download our latest digital issue featuring exclusive interviews, fashion trends, and culinary secrets."}
                         </p>
-                        {config.downloadUrl ? (
-                            <a href={config.downloadUrl} target="_blank" rel="noopener noreferrer">
-                                <Button className={styles.button}>DOWNLOAD NOW</Button>
+                        {issue.downloadUrl ? (
+                            <a
+                                href={issueDownloadPath(issue)}
+                                {...(opensExternalPage ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                            >
+                                <Button className={styles.button}>{isLatest ? "DOWNLOAD NOW" : "DOWNLOAD THIS ISSUE"}</Button>
                             </a>
                         ) : (
-                            <Button className={styles.button}>DOWNLOAD NOW</Button>
+                            <Button className={styles.button} disabled>COMING SOON</Button>
+                        )}
+
+                        {issues.length > 1 && (
+                            <div className={styles.editions}>
+                                <p className={styles.editionsLabel}>
+                                    {isLatest ? "Missed an issue? Browse past editions" : "Browse editions"}
+                                </p>
+                                <div className={styles.editionList} role="tablist" aria-label="Magazine editions">
+                                    {issues.map((item, index) => (
+                                        <button
+                                            key={item.id}
+                                            type="button"
+                                            role="tab"
+                                            aria-selected={item.id === issue.id}
+                                            className={`${styles.editionButton} ${item.id === issue.id ? styles.editionActive : ""}`}
+                                            onClick={() => selectIssue(item.id)}
+                                        >
+                                            {item.label || (index === 0 ? "Latest" : `Issue ${issues.length - index}`)}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
                         )}
                     </div>
                     <div className={styles.visual}>
                         <div
-                            className={`${styles.mainCover} ${activeImage !== config.coverImage ? styles.canReset : ""}`}
-                            onClick={() => {
-                                if (activeImage !== config.coverImage) {
-                                    setActiveImage(config.coverImage || null);
-                                }
-                            }}
-                            title={activeImage !== config.coverImage ? "Return to main cover" : ""}
+                            className={`${styles.mainCover} ${showingPreview ? styles.canReset : ""}`}
+                            onClick={() => showingPreview && setPreviewImage(null)}
+                            title={showingPreview ? "Return to main cover" : ""}
                         >
                             {activeImage ? (
                                 <Image
+                                    key={activeImage}
                                     src={activeImage}
-                                    alt={config.title || "Magazine cover"}
+                                    alt={issue.title || "Magazine cover"}
                                     fill
                                     className={styles.coverImage}
                                     loading="lazy"
@@ -67,38 +100,30 @@ export function MagazinePromo({ config }: MagazinePromoProps) {
                                 </div>
                             )}
 
-                            {activeImage !== config.coverImage && (
+                            {showingPreview && (
                                 <div className={styles.resetOverlay}>
                                     <span>RETURN TO COVER</span>
                                 </div>
                             )}
                         </div>
 
-                        {(config.previewImages && config.previewImages.length > 0) && (
+                        {previews.length > 0 && (
                             <div className={styles.previewStack}>
-                                {config.previewImages.slice(0, 3).map((img: string, i: number) => (
+                                {previews.slice(0, 3).map((img, i) => (
                                     <div
-                                        key={i}
-                                        className={`${styles.previewItem} ${activeImage === img ? styles.activePreview : ""}`}
-                                        onClick={() => {
-                                            // Toggle: If clicking the already active preview, reset to main cover
-                                            setActiveImage(activeImage === img ? config.coverImage || null : img);
-                                        }}
+                                        key={`${issue.id}-${i}`}
+                                        className={`${styles.previewItem} ${previewImage === img ? styles.activePreview : ""}`}
+                                        onClick={() => setPreviewImage(previewImage === img ? null : img)}
                                     >
-                                        <Image
-                                            src={img}
-                                            alt={`Preview ${i + 1}`}
-                                            fill
-                                            className={styles.previewImage}
-                                        />
+                                        <Image src={img} alt={`Preview ${i + 1}`} fill className={styles.previewImage} />
                                     </div>
                                 ))}
-                                {/* Fill slots if less than 3 */}
-                                {config.previewImages.length < 3 && Array.from({ length: 3 - config.previewImages.length }).map((_, i) => (
-                                    <div key={`empty-${i}`} className={styles.previewPlaceholder}>
-                                        <span>PREVIEW</span>
-                                    </div>
-                                ))}
+                                {previews.length < 3 &&
+                                    Array.from({ length: 3 - previews.length }).map((_, i) => (
+                                        <div key={`empty-${i}`} className={styles.previewPlaceholder}>
+                                            <span>PREVIEW</span>
+                                        </div>
+                                    ))}
                             </div>
                         )}
                     </div>

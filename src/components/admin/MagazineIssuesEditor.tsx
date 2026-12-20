@@ -1,0 +1,449 @@
+"use client";
+
+import { useRef, useState } from "react";
+import Image from "next/image";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Eye, EyeOff, FileText, Images, Plus, Trash2, X } from "lucide-react";
+import { Input } from "../ui/Input";
+import { MediaLibraryModal } from "./MediaLibraryModal";
+import { mediaService } from "@/lib/services/media";
+import { magazineStorage } from "@/lib/services/magazineStorage";
+import {
+    CURRENT_ISSUE_ID,
+    MagazineIssue,
+    MagazinePromoConfig,
+    getCurrentIssue,
+    isGoogleDriveUrl,
+    newIssueId,
+} from "@/lib/magazine";
+import inspectorStyles from "./BlockInspector.module.css";
+import styles from "./MagazineIssuesEditor.module.css";
+
+interface MagazineIssuesEditorProps {
+    config: MagazinePromoConfig;
+    onChange: (config: MagazinePromoConfig) => void;
+}
+
+type LibraryTarget = { issueId: string; slot: "cover" | number } | null;
+
+export function MagazineIssuesEditor({ config, onChange }: MagazineIssuesEditorProps) {
+    const [libraryTarget, setLibraryTarget] = useState<LibraryTarget>(null);
+    const [expandedPast, setExpandedPast] = useState<string | null>(null);
+
+    const current = getCurrentIssue(config);
+    const pastIssues = config.pastIssues || [];
+
+    const updateIssue = (issueId: string, patch: Partial<MagazineIssue>) => {
+        if (issueId === CURRENT_ISSUE_ID) {
+            const next: MagazinePromoConfig = { ...config };
+            if ("label" in patch) next.issueLabel = patch.label;
+            if ("title" in patch) next.title = patch.title;
+            if ("description" in patch) next.description = patch.description;
+            if ("coverImage" in patch) next.coverImage = patch.coverImage;
+            if ("previewImages" in patch) next.previewImages = patch.previewImages;
+            if ("downloadUrl" in patch) next.downloadUrl = patch.downloadUrl;
+            onChange(next);
+            return;
+        }
+        onChange({
+            ...config,
+            pastIssues: pastIssues.map((issue) => (issue.id === issueId ? { ...issue, ...patch } : issue)),
+        });
+    };
+
+    const findIssue = (issueId: string) =>
+        issueId === CURRENT_ISSUE_ID ? current : pastIssues.find((issue) => issue.id === issueId);
+
+    const startNewIssue = () => {
+        let label = current.label?.trim();
+        if (!label) {
+            const answer = window.prompt(
+                "Give the current issue a label before it moves to Past Issues (readers see this on the edition buttons, e.g. \"2025 Edition\"):",
+                ""
+            );
+            if (answer === null) return;
+            label = answer.trim();
+            if (!label) {
+                alert("A label is needed so readers can tell the issues apart.");
+                return;
+            }
+        }
+        if (!window.confirm(`Move "${label}" to Past Issues and start a blank new issue?\n\nNothing is deleted: the old issue stays downloadable from the homepage. Remember to click Save on the template afterwards.`)) {
+            return;
+        }
+
+        const archived: MagazineIssue = {
+            id: newIssueId(),
+            label,
+            title: current.title,
+            description: current.description,
+            coverImage: current.coverImage,
+            previewImages: current.previewImages,
+            downloadUrl: current.downloadUrl,
+        };
+
+        onChange({
+            ...config,
+            issueLabel: "",
+            title: "",
+            description: "",
+            coverImage: "",
+            previewImages: [],
+            downloadUrl: "",
+            pastIssues: [archived, ...pastIssues],
+        });
+        setExpandedPast(null);
+    };
+
+    const movePast = (index: number, direction: -1 | 1) => {
+        const target = index + direction;
+        if (target < 0 || target >= pastIssues.length) return;
+        const next = [...pastIssues];
+        [next[index], next[target]] = [next[target], next[index]];
+        onChange({ ...config, pastIssues: next });
+    };
+
+    const deletePast = (issue: MagazineIssue) => {
+        if (!window.confirm(`Delete "${issue.label || issue.title || "this issue"}" from Past Issues?\n\nReaders will no longer be able to download it from the site. The PDF file itself is not deleted from storage.`)) {
+            return;
+        }
+        onChange({ ...config, pastIssues: pastIssues.filter((p) => p.id !== issue.id) });
+        if (expandedPast === issue.id) setExpandedPast(null);
+    };
+
+    return (
+        <div className={styles.editor}>
+            <section className={styles.section}>
+                <div className={styles.sectionHeader}>
+                    <div>
+                        <h4 className={styles.sectionTitle}>Current issue</h4>
+                        <p className={styles.hint}>Shown first on the homepage with the NEW RELEASE tag.</p>
+                    </div>
+                </div>
+                <IssueFields
+                    issue={current}
+                    onChange={(patch) => updateIssue(CURRENT_ISSUE_ID, patch)}
+                    onOpenLibrary={(slot) => setLibraryTarget({ issueId: CURRENT_ISSUE_ID, slot })}
+                    labelPlaceholder="e.g. 2026 Edition"
+                />
+                <button type="button" className={styles.newIssueButton} onClick={startNewIssue}>
+                    <Plus size={16} />
+                    Start new issue
+                </button>
+                <p className={styles.hint}>
+                    Moves the current issue into Past Issues (still downloadable) and gives you a blank form for the new one.
+                </p>
+            </section>
+
+            <section className={styles.section}>
+                <div className={styles.sectionHeader}>
+                    <div>
+                        <h4 className={styles.sectionTitle}>Past issues ({pastIssues.length})</h4>
+                        <p className={styles.hint}>Readers can switch to these from the edition buttons. Top of the list appears first.</p>
+                    </div>
+                </div>
+
+                {pastIssues.length === 0 ? (
+                    <p className={styles.empty}>No past issues yet. Use &quot;Start new issue&quot; when the next edition is ready.</p>
+                ) : (
+                    <ul className={styles.pastList}>
+                        {pastIssues.map((issue, index) => {
+                            const isOpen = expandedPast === issue.id;
+                            return (
+                                <li key={issue.id} className={`${styles.pastItem} ${issue.hidden ? styles.pastItemHidden : ""}`}>
+                                    <div className={styles.pastRow}>
+                                        <button
+                                            type="button"
+                                            className={styles.pastToggle}
+                                            onClick={() => setExpandedPast(isOpen ? null : issue.id)}
+                                            aria-expanded={isOpen}
+                                        >
+                                            {isOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+                                            <span className={styles.pastThumb}>
+                                                {issue.coverImage ? (
+                                                    <Image src={issue.coverImage} alt="" fill style={{ objectFit: "cover" }} />
+                                                ) : null}
+                                            </span>
+                                            <span className={styles.pastText}>
+                                                <strong>{issue.label || "Untitled issue"}</strong>
+                                                <span>{issue.hidden ? "Hidden from readers" : issue.downloadUrl ? "Downloadable" : "No PDF yet"}</span>
+                                            </span>
+                                        </button>
+                                        <div className={styles.pastActions}>
+                                            <button type="button" title="Move up" disabled={index === 0} onClick={() => movePast(index, -1)}>
+                                                <ArrowUp size={14} />
+                                            </button>
+                                            <button type="button" title="Move down" disabled={index === pastIssues.length - 1} onClick={() => movePast(index, 1)}>
+                                                <ArrowDown size={14} />
+                                            </button>
+                                            <button
+                                                type="button"
+                                                title={issue.hidden ? "Show to readers" : "Hide from readers"}
+                                                onClick={() => updateIssue(issue.id, { hidden: !issue.hidden })}
+                                            >
+                                                {issue.hidden ? <EyeOff size={14} /> : <Eye size={14} />}
+                                            </button>
+                                            <button type="button" title="Delete" className={styles.danger} onClick={() => deletePast(issue)}>
+                                                <Trash2 size={14} />
+                                            </button>
+                                        </div>
+                                    </div>
+                                    {isOpen && (
+                                        <div className={styles.pastBody}>
+                                            <IssueFields
+                                                issue={issue}
+                                                onChange={(patch) => updateIssue(issue.id, patch)}
+                                                onOpenLibrary={(slot) => setLibraryTarget({ issueId: issue.id, slot })}
+                                                labelPlaceholder="e.g. 2025 Edition"
+                                            />
+                                        </div>
+                                    )}
+                                </li>
+                            );
+                        })}
+                    </ul>
+                )}
+            </section>
+
+            <MediaLibraryModal
+                isOpen={libraryTarget !== null}
+                onClose={() => setLibraryTarget(null)}
+                title={libraryTarget?.slot === "cover" ? "Select Cover Image" : "Select Preview Image"}
+                onSelect={(url) => {
+                    if (!libraryTarget) return;
+                    const issue = findIssue(libraryTarget.issueId);
+                    if (!issue) return;
+                    if (libraryTarget.slot === "cover") {
+                        updateIssue(libraryTarget.issueId, { coverImage: url });
+                    } else {
+                        const previews = [...(issue.previewImages || [])];
+                        previews[libraryTarget.slot] = url;
+                        updateIssue(libraryTarget.issueId, { previewImages: previews });
+                    }
+                }}
+            />
+        </div>
+    );
+}
+
+interface IssueFieldsProps {
+    issue: MagazineIssue;
+    onChange: (patch: Partial<MagazineIssue>) => void;
+    onOpenLibrary: (slot: "cover" | number) => void;
+    labelPlaceholder: string;
+}
+
+function IssueFields({ issue, onChange, onOpenLibrary, labelPlaceholder }: IssueFieldsProps) {
+    const [busy, setBusy] = useState<null | "cover" | "previews" | "pdf">(null);
+    const [pdfError, setPdfError] = useState<string | null>(null);
+    const coverInput = useRef<HTMLInputElement>(null);
+    const previewInput = useRef<HTMLInputElement>(null);
+    const pdfInput = useRef<HTMLInputElement>(null);
+    const previewSlot = useRef(0);
+
+    const previews = issue.previewImages || [];
+
+    const uploadCover = async (file: File) => {
+        setBusy("cover");
+        try {
+            const result = await mediaService.uploadMedia(file, "magazine");
+            onChange({ coverImage: result.url });
+        } catch (err) {
+            console.error("Cover upload failed:", err);
+            alert("Cover upload failed");
+        } finally {
+            setBusy(null);
+        }
+    };
+
+    const uploadPreviews = async (files: File[], startSlot: number) => {
+        setBusy("previews");
+        try {
+            const results = await Promise.all(files.map((f) => mediaService.uploadMedia(f, "magazine")));
+            const next = [...previews];
+            results.forEach((res, i) => {
+                if (startSlot + i < 3) next[startSlot + i] = res.url;
+            });
+            onChange({ previewImages: next });
+        } catch (err) {
+            console.error("Preview upload failed:", err);
+            alert("Preview upload failed");
+        } finally {
+            setBusy(null);
+        }
+    };
+
+    const uploadPdf = async (file: File) => {
+        setBusy("pdf");
+        setPdfError(null);
+        try {
+            const url = await magazineStorage.uploadPdf(file);
+            onChange({ downloadUrl: url });
+        } catch (err) {
+            console.error("PDF upload failed:", err);
+            setPdfError(err instanceof Error ? err.message : "PDF upload failed");
+        } finally {
+            setBusy(null);
+        }
+    };
+
+    const removePreview = (slot: number) => {
+        const next = [...previews];
+        next.splice(slot, 1);
+        onChange({ previewImages: next });
+    };
+
+    return (
+        <div className={styles.fields}>
+            <div className={inspectorStyles.fieldGroup}>
+                <label>Issue label</label>
+                <Input
+                    value={issue.label || ""}
+                    onChange={(e) => onChange({ label: e.target.value })}
+                    placeholder={labelPlaceholder}
+                />
+            </div>
+
+            <div className={inspectorStyles.fieldGroup}>
+                <label>Title</label>
+                <Input
+                    value={issue.title || ""}
+                    onChange={(e) => onChange({ title: e.target.value })}
+                    placeholder="THE RAQUEL FORD MAGAZINE"
+                />
+            </div>
+
+            <div className={inspectorStyles.fieldGroup}>
+                <label>Description</label>
+                <textarea
+                    className={inspectorStyles.textarea}
+                    value={issue.description || ""}
+                    onChange={(e) => onChange({ description: e.target.value })}
+                />
+            </div>
+
+            <div className={inspectorStyles.fieldGroup}>
+                <label>Cover image</label>
+                <input
+                    ref={coverInput}
+                    type="file"
+                    accept="image/*"
+                    hidden
+                    onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        if (file) uploadCover(file);
+                    }}
+                />
+                {issue.coverImage ? (
+                    <div className={styles.coverRow}>
+                        <div className={styles.coverThumb}>
+                            <Image src={issue.coverImage} alt="Cover preview" fill style={{ objectFit: "cover" }} />
+                        </div>
+                        <div className={styles.stackedButtons}>
+                            <button type="button" className={styles.smallButton} onClick={() => coverInput.current?.click()} disabled={busy !== null}>
+                                {busy === "cover" ? "Uploading..." : "Replace"}
+                            </button>
+                            <button type="button" className={styles.smallButton} onClick={() => onOpenLibrary("cover")}>
+                                <Images size={12} /> Library
+                            </button>
+                            <button type="button" className={`${styles.smallButton} ${styles.danger}`} onClick={() => onChange({ coverImage: "" })}>
+                                Remove
+                            </button>
+                        </div>
+                    </div>
+                ) : (
+                    <div className={styles.buttonRow}>
+                        <button type="button" className={styles.dashedButton} onClick={() => coverInput.current?.click()} disabled={busy !== null}>
+                            {busy === "cover" ? "Uploading..." : "Upload"}
+                        </button>
+                        <button type="button" className={styles.outlineButton} onClick={() => onOpenLibrary("cover")}>
+                            <Images size={16} /> Library
+                        </button>
+                    </div>
+                )}
+            </div>
+
+            <div className={inspectorStyles.fieldGroup}>
+                <label>Preview images (up to 3)</label>
+                <input
+                    ref={previewInput}
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    hidden
+                    onChange={(e) => {
+                        const files = Array.from(e.target.files || []);
+                        e.target.value = "";
+                        if (files.length) uploadPreviews(files, previewSlot.current);
+                    }}
+                />
+                <div className={styles.previewGrid}>
+                    {[0, 1, 2].map((slot) => {
+                        const url = previews[slot];
+                        return (
+                            <div key={slot} className={styles.previewSlot}>
+                                {url ? (
+                                    <>
+                                        <Image src={url} alt={`Preview ${slot + 1}`} fill style={{ objectFit: "cover" }} />
+                                        <button type="button" className={styles.previewRemove} title="Remove" onClick={() => removePreview(slot)}>
+                                            <X size={12} />
+                                        </button>
+                                    </>
+                                ) : (
+                                    <div className={styles.previewEmpty}>
+                                        <button
+                                            type="button"
+                                            disabled={busy !== null}
+                                            onClick={() => {
+                                                previewSlot.current = Math.min(slot, previews.length);
+                                                previewInput.current?.click();
+                                            }}
+                                        >
+                                            {busy === "previews" ? "..." : "Upload"}
+                                        </button>
+                                        <button type="button" onClick={() => onOpenLibrary(Math.min(slot, previews.length))}>
+                                            Library
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        );
+                    })}
+                </div>
+            </div>
+
+            <div className={inspectorStyles.fieldGroup}>
+                <label>Magazine PDF</label>
+                <input
+                    ref={pdfInput}
+                    type="file"
+                    accept="application/pdf"
+                    hidden
+                    onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        if (file) uploadPdf(file);
+                    }}
+                />
+                <div className={styles.buttonRow}>
+                    <button type="button" className={styles.dashedButton} onClick={() => pdfInput.current?.click()} disabled={busy !== null}>
+                        <FileText size={16} />
+                        {busy === "pdf" ? "Uploading PDF... (large files take a while)" : issue.downloadUrl ? "Replace PDF" : "Upload PDF"}
+                    </button>
+                </div>
+                <Input
+                    value={issue.downloadUrl || ""}
+                    onChange={(e) => onChange({ downloadUrl: e.target.value })}
+                    placeholder="...or paste a link to the PDF"
+                />
+                {pdfError && <p className={styles.error}>{pdfError}</p>}
+                {isGoogleDriveUrl(issue.downloadUrl) && (
+                    <p className={styles.warning}>
+                        This is a Google Drive link. The site will try Drive&apos;s direct-download link, but for large files Google still shows its own page first. Upload the PDF here instead so readers get it straight away.
+                    </p>
+                )}
+                {!issue.downloadUrl && <p className={styles.hint}>Without a PDF the download button won&apos;t do anything.</p>}
+            </div>
+        </div>
+    );
+}
