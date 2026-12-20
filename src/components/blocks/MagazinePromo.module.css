@@ -233,12 +233,12 @@
 
 .support {
     grid-column: 1 / -1;
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    justify-content: space-between;
-    gap: 2rem;
+    gap: 2.5rem;
     margin: 0 1rem 1.5rem;
-    padding: 1.75rem 0 0.5rem;
+    padding: 2rem 0 0.75rem;
     border-top: 1px solid var(--border);
 }
 
@@ -274,14 +274,150 @@
     color: var(--muted-foreground);
 }
 
-.supportActions {
+.supportMethods {
+    display: grid;
+    grid-template-columns: minmax(280px, 380px);
+    align-items: start;
+    gap: 1rem;
+}
+
+.supportMethodsTwo {
+    grid-template-columns: repeat(2, minmax(260px, 360px));
+}
+
+.method {
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 1.25rem 1.35rem;
+    border: 1px solid var(--border);
+    background: rgba(var(--primary-rgb), 0.02);
+}
+
+.methodHeader {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--font-sans);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--primary);
+}
+
+.methodHeader svg {
+    color: #9B0C95;
+}
+
+.methodHint {
+    font-family: var(--font-serif);
+    font-size: 0.85rem;
+    line-height: 1.5;
+    color: var(--muted-foreground);
+    margin-bottom: 0.35rem;
+}
+
+.methodButtons {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.accountList {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.account {
+    padding: 0.85rem 1rem;
+    border: 1px dashed var(--border);
+    background: var(--background);
+}
+
+.accountBank {
+    font-family: var(--font-sans);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+    margin-bottom: 0.35rem;
+}
+
+.accountNumberRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     gap: 0.75rem;
+}
+
+.accountNumber {
+    font-family: var(--font-sans);
+    font-size: 1.35rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    font-variant-numeric: tabular-nums;
+    color: var(--primary);
+    overflow-wrap: anywhere;
+}
+
+.copyButton {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
     flex-shrink: 0;
+    padding: 0.4rem 0.75rem;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--primary);
+    font-family: var(--font-sans);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.copyButton:hover {
+    border-color: #9B0C95;
+    color: #9B0C95;
+}
+
+.copied,
+.copied:hover {
+    border-color: #15803d;
+    color: #15803d;
+}
+
+.accountName {
+    font-family: var(--font-serif);
+    font-size: 0.9rem;
+    color: var(--primary);
+    margin-top: 0.25rem;
+}
+
+.transferNote {
+    font-family: var(--font-serif);
+    font-size: 0.8rem;
+    font-style: italic;
+    line-height: 1.5;
+    color: var(--muted-foreground);
+}
+
+.srOnly {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
 }
 
 .supportButton {
+    width: 100%;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -365,17 +501,23 @@
     }
 
     .support {
-        flex-direction: column;
+        grid-template-columns: 1fr;
         text-align: center;
         margin: 2.5rem 0 0;
+        gap: 1.75rem;
     }
 
     .supportText {
         margin: 0 auto;
     }
 
-    .supportActions {
-        justify-content: center;
+    .supportMethods,
+    .supportMethodsTwo {
+        grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+        width: 100%;
+        max-width: 760px;
+        margin: 0 auto;
+        text-align: left;
     }
 
     .editionList {

@@ -1,13 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import styles from "./MagazinePromo.module.css";
-import { Heart } from "lucide-react";
+import { Check, Copy, CreditCard, Heart, Landmark } from "lucide-react";
 import { Button } from "../ui/Button";
 import {
+    BankAccount,
     MagazinePromoConfig,
+    MagazineSupportConfig,
     SUPPORT_DEFAULTS,
+    validBankAccounts,
     validSupportOptions,
     getVisibleIssues,
     isGoogleDriveUrl,
@@ -37,7 +40,6 @@ export function MagazinePromo({ config }: MagazinePromoProps) {
 
     const previews = issue.previewImages || [];
     const opensExternalPage = isGoogleDriveUrl(issue.downloadUrl);
-    const supportOptions = config.support?.enabled ? validSupportOptions(config.support) : [];
     const tag = isLatest ? "NEW RELEASE" : `PAST ISSUE${issue.label ? ` · ${issue.label.toUpperCase()}` : ""}`;
 
     return (
@@ -132,36 +134,121 @@ export function MagazinePromo({ config }: MagazinePromoProps) {
                         )}
                     </div>
 
-                    {supportOptions.length > 0 && (
-                        <aside className={styles.support} aria-label="Support the magazine">
-                            <div className={styles.supportText}>
-                                <span className={styles.supportTag}>
-                                    <Heart size={12} aria-hidden="true" /> SUPPORT THE MAGAZINE
-                                </span>
-                                <h3 className={styles.supportHeading}>
-                                    {config.support?.heading?.trim() || SUPPORT_DEFAULTS.heading}
-                                </h3>
-                                <p className={styles.supportMessage}>
-                                    {config.support?.message?.trim() || SUPPORT_DEFAULTS.message}
-                                </p>
-                            </div>
-                            <div className={styles.supportActions}>
-                                {supportOptions.map((option, i) => (
-                                    <a
-                                        key={i}
-                                        href={option.url}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className={`${styles.supportButton} ${i === 0 ? styles.supportPrimary : ""}`}
-                                    >
-                                        {option.label}
-                                    </a>
-                                ))}
-                            </div>
-                        </aside>
-                    )}
+                    {config.support?.enabled && <SupportPanel support={config.support} />}
                 </div>
             </div>
         </section>
+    );
+}
+
+function SupportPanel({ support }: { support: MagazineSupportConfig }) {
+    const links = validSupportOptions(support);
+    const accounts = validBankAccounts(support);
+    if (links.length === 0 && accounts.length === 0) return null;
+
+    const methodCount = (links.length > 0 ? 1 : 0) + (accounts.length > 0 ? 1 : 0);
+
+    return (
+        <aside className={styles.support} aria-label="Support the magazine">
+            <div className={styles.supportText}>
+                <span className={styles.supportTag}>
+                    <Heart size={12} aria-hidden="true" /> SUPPORT THE MAGAZINE
+                </span>
+                <h3 className={styles.supportHeading}>{support.heading?.trim() || SUPPORT_DEFAULTS.heading}</h3>
+                <p className={styles.supportMessage}>{support.message?.trim() || SUPPORT_DEFAULTS.message}</p>
+            </div>
+
+            <div className={`${styles.supportMethods} ${methodCount === 2 ? styles.supportMethodsTwo : ""}`}>
+                {links.length > 0 && (
+                    <div className={styles.method}>
+                        <div className={styles.methodHeader}>
+                            <CreditCard size={16} aria-hidden="true" />
+                            <span>Give online</span>
+                        </div>
+                        <p className={styles.methodHint}>Quick and secure checkout. Card, bank or USSD.</p>
+                        <div className={styles.methodButtons}>
+                            {links.map((option, i) => (
+                                <a
+                                    key={i}
+                                    href={option.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className={`${styles.supportButton} ${i === 0 ? styles.supportPrimary : ""}`}
+                                >
+                                    {option.label}
+                                </a>
+                            ))}
+                        </div>
+                    </div>
+                )}
+
+                {accounts.length > 0 && (
+                    <div className={styles.method}>
+                        <div className={styles.methodHeader}>
+                            <Landmark size={16} aria-hidden="true" />
+                            <span>{links.length > 0 ? "Prefer a bank transfer?" : "Bank transfer"}</span>
+                        </div>
+                        <p className={styles.methodHint}>Send any amount straight from your banking app.</p>
+                        <div className={styles.accountList}>
+                            {accounts.map((account, i) => (
+                                <BankAccountCard key={i} account={account} />
+                            ))}
+                        </div>
+                        {support.transferNote?.trim() && <p className={styles.transferNote}>{support.transferNote.trim()}</p>}
+                    </div>
+                )}
+            </div>
+        </aside>
+    );
+}
+
+function BankAccountCard({ account }: { account: BankAccount }) {
+    const [copied, setCopied] = useState(false);
+    const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const number = account.accountNumber.trim();
+
+    useEffect(() => () => {
+        if (timer.current) clearTimeout(timer.current);
+    }, []);
+
+    const copy = async () => {
+        try {
+            await navigator.clipboard.writeText(number.replace(/\s+/g, ""));
+        } catch {
+            // Older browsers: fall back to a temporary text field.
+            const field = document.createElement("textarea");
+            field.value = number.replace(/\s+/g, "");
+            document.body.appendChild(field);
+            field.select();
+            document.execCommand("copy");
+            field.remove();
+        }
+        setCopied(true);
+        if (timer.current) clearTimeout(timer.current);
+        timer.current = setTimeout(() => setCopied(false), 2000);
+    };
+
+    return (
+        <div className={styles.account}>
+            {(account.label?.trim() || account.bankName?.trim()) && (
+                <div className={styles.accountBank}>
+                    {[account.label?.trim(), account.bankName?.trim()].filter(Boolean).join(" · ")}
+                </div>
+            )}
+            <div className={styles.accountNumberRow}>
+                <span className={styles.accountNumber}>{number}</span>
+                <button
+                    type="button"
+                    onClick={copy}
+                    className={`${styles.copyButton} ${copied ? styles.copied : ""}`}
+                    aria-label={copied ? "Account number copied" : `Copy account number ${number}`}
+                >
+                    {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+                    <span>{copied ? "Copied" : "Copy"}</span>
+                </button>
+            </div>
+            {account.accountName?.trim() && <div className={styles.accountName}>{account.accountName.trim()}</div>}
+            <span className={styles.srOnly} aria-live="polite">{copied ? "Account number copied" : ""}</span>
+        </div>
     );
 }
