@@ -281,7 +281,7 @@
 .supportMethods {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
-    align-items: start;
+    align-items: stretch;
     gap: 1rem;
     min-width: 0;
 }
@@ -317,6 +317,39 @@
     line-height: 1.5;
     color: var(--muted-foreground);
     margin-bottom: 0.35rem;
+}
+
+/* Side-by-side cards share rows (header, hint, action, footer), so the
+   button and the account box start at the same height, whatever the text length. */
+@supports (grid-template-rows: subgrid) {
+    .supportMethods {
+        grid-template-rows: auto auto auto 1fr;
+    }
+
+    .method {
+        display: grid;
+        grid-row: span 4;
+        grid-template-rows: subgrid;
+        row-gap: 0.5rem;
+        align-content: start;
+    }
+}
+
+.methodFooter {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.4rem;
+    align-self: end;
+    margin-top: 0.35rem;
+    font-family: var(--font-serif);
+    font-size: 0.78rem;
+    line-height: 1.5;
+    color: var(--muted-foreground);
+}
+
+.methodFooter svg {
+    flex-shrink: 0;
+    margin-top: 0.2rem;
 }
 
 .methodButtons {
