@@ -1,3 +1,6 @@
+-- SECURITY: run supabase_security_hardening.sql afterwards; it restricts uploads
+-- to admin accounts (this file allows any signed-in user).
+
 -- Magazine PDF storage
 -- Run once in the Supabase dashboard: SQL Editor → New query → paste → Run.
 -- Creates a public "magazines" bucket so readers can download issues directly,

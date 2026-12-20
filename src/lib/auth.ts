@@ -2,6 +2,15 @@ import { useState, useEffect } from "react";
 import { User } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 
+/**
+ * Admin status comes only from app_metadata, which users cannot edit themselves.
+ * (user_metadata is writable by the user, so it must never grant admin access.)
+ * Set it with supabase_security_hardening.sql.
+ */
+export function isAdminUser(user: User | null | undefined) {
+    return user?.app_metadata?.is_admin === true;
+}
+
 export const authService = {
     async signIn(email: string, pass: string) {
         return supabase.auth.signInWithPassword({
@@ -30,7 +39,7 @@ export function useAuth() {
         supabase.auth.getSession().then(({ data: { session } }) => {
             if (session?.user) {
                 setUser(session.user);
-                setIsAdmin(session.user.app_metadata?.is_admin === true || session.user.user_metadata?.is_admin === true);
+                setIsAdmin(isAdminUser(session.user));
             }
             setLoading(false);
         });
@@ -39,7 +48,7 @@ export function useAuth() {
         const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
             const currentUser = session?.user ?? null;
             setUser(currentUser);
-            setIsAdmin(currentUser?.app_metadata?.is_admin === true || currentUser?.user_metadata?.is_admin === true);
+            setIsAdmin(isAdminUser(currentUser));
             setLoading(false);
         });
 

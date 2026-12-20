@@ -1,3 +1,6 @@
+-- SECURITY: the policies in this file are permissive. After running it, ALWAYS run
+-- supabase_security_hardening.sql so only admin accounts can change content.
+
 -- SQL to create missing tables for the Raquel Ford Blog CMS
 -- Run this in your Supabase SQL Editor (https://supabase.com/dashboard/project/_/sql)
 
