@@ -11,6 +11,9 @@ import {
     CURRENT_ISSUE_ID,
     MagazineIssue,
     MagazinePromoConfig,
+    MagazineSupportConfig,
+    SUPPORT_DEFAULTS,
+    SupportOption,
     getCurrentIssue,
     isGoogleDriveUrl,
     newIssueId,
@@ -203,6 +206,11 @@ export function MagazineIssuesEditor({ config, onChange }: MagazineIssuesEditorP
                     </ul>
                 )}
             </section>
+
+            <SupportEditor
+                support={config.support || {}}
+                onChange={(support) => onChange({ ...config, support })}
+            />
 
             <MediaLibraryModal
                 isOpen={libraryTarget !== null}
@@ -445,5 +453,113 @@ function IssueFields({ issue, onChange, onOpenLibrary, labelPlaceholder }: Issue
                 {!issue.downloadUrl && <p className={styles.hint}>Without a PDF the download button won&apos;t do anything.</p>}
             </div>
         </div>
+    );
+}
+
+const MAX_SUPPORT_OPTIONS = 3;
+
+function isValidLink(url: string) {
+    try {
+        const { protocol } = new URL(url);
+        return protocol === "https:" || protocol === "http:";
+    } catch {
+        return false;
+    }
+}
+
+function SupportEditor({ support, onChange }: { support: MagazineSupportConfig; onChange: (s: MagazineSupportConfig) => void }) {
+    const options = support.options || [];
+
+    const setOption = (index: number, patch: Partial<SupportOption>) => {
+        const next = options.map((o, i) => (i === index ? { ...o, ...patch } : o));
+        onChange({ ...support, options: next });
+    };
+
+    return (
+        <section className={styles.section}>
+            <div className={styles.sectionHeader}>
+                <div>
+                    <h4 className={styles.sectionTitle}>Donations</h4>
+                    <p className={styles.hint}>Adds a &quot;Support the magazine&quot; strip under the magazine card with links to your donation pages.</p>
+                </div>
+            </div>
+
+            <label className={styles.toggle}>
+                <input
+                    type="checkbox"
+                    checked={!!support.enabled}
+                    onChange={(e) => onChange({ ...support, enabled: e.target.checked })}
+                />
+                Show the donation section on the homepage
+            </label>
+
+            {support.enabled && (
+                <div className={styles.fields}>
+                    <div className={inspectorStyles.fieldGroup}>
+                        <label>Heading</label>
+                        <Input
+                            value={support.heading || ""}
+                            onChange={(e) => onChange({ ...support, heading: e.target.value })}
+                            placeholder={SUPPORT_DEFAULTS.heading}
+                        />
+                    </div>
+                    <div className={inspectorStyles.fieldGroup}>
+                        <label>Message</label>
+                        <textarea
+                            className={inspectorStyles.textarea}
+                            value={support.message || ""}
+                            onChange={(e) => onChange({ ...support, message: e.target.value })}
+                            placeholder={SUPPORT_DEFAULTS.message}
+                        />
+                    </div>
+                    <div className={inspectorStyles.fieldGroup}>
+                        <label>Donation buttons (up to {MAX_SUPPORT_OPTIONS})</label>
+                        <p className={styles.hint}>
+                            Paste the link to a donation or payment page, e.g. a Paystack payment page, PayPal.me, Stripe payment link, Buy Me a Coffee or Ko-fi. The first button is highlighted.
+                        </p>
+                        {options.map((option, index) => {
+                            const badLink = option.url.trim() !== "" && !isValidLink(option.url.trim());
+                            return (
+                                <div key={index} className={styles.supportOption}>
+                                    <div className={styles.supportOptionRow}>
+                                        <Input
+                                            value={option.label}
+                                            onChange={(e) => setOption(index, { label: e.target.value })}
+                                            placeholder={index === 0 ? "e.g. Donate in Naira" : "e.g. Donate in USD"}
+                                        />
+                                        <button
+                                            type="button"
+                                            className={styles.iconButton}
+                                            title="Remove button"
+                                            onClick={() => onChange({ ...support, options: options.filter((_, i) => i !== index) })}
+                                        >
+                                            <Trash2 size={14} />
+                                        </button>
+                                    </div>
+                                    <Input
+                                        value={option.url}
+                                        onChange={(e) => setOption(index, { url: e.target.value.trim() })}
+                                        placeholder="https://paystack.com/pay/..."
+                                    />
+                                    {badLink && <p className={styles.error}>This needs to be a full link starting with https://</p>}
+                                </div>
+                            );
+                        })}
+                        {options.length < MAX_SUPPORT_OPTIONS && (
+                            <button
+                                type="button"
+                                className={styles.outlineButton}
+                                onClick={() => onChange({ ...support, options: [...options, { label: "", url: "" }] })}
+                            >
+                                <Plus size={16} /> Add donation button
+                            </button>
+                        )}
+                        {options.length === 0 && (
+                            <p className={styles.hint}>Add at least one button with a label and link, or the section stays hidden.</p>
+                        )}
+                    </div>
+                </div>
+            )}
+        </section>
     );
 }

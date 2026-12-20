@@ -62,6 +62,7 @@
 }
 
 .activeSwitch {
+    color: #0f172a;
     display: flex;
     align-items: center;
     gap: 0.5rem;
@@ -116,6 +117,10 @@
     transition: height 0.3s ease;
     width: 100%;
     max-width: 100%;
+    /* Keep the builder and settings panel inside this area: each scrolls on its own
+       instead of spilling over the live preview below. */
+    overflow: hidden;
+    min-height: 0;
 }
 
 @media (max-width: 1024px) {
@@ -137,6 +142,7 @@
 .builder {
     padding: 1.5rem;
     overflow-y: auto;
+    min-height: 0;
     background: #f8fafc;
 }
 
@@ -180,6 +186,7 @@
     gap: 0.75rem;
     font-weight: 600;
     font-size: 0.875rem;
+    color: #0f172a;
 }
 
 .dragHandle {
@@ -294,6 +301,23 @@
 
 .previewContent {
     height: 100%;
+    background: var(--background);
+    color: var(--foreground);
+}
+
+/* The preview should look like the public site, which follows the OS theme. */
+@media (prefers-color-scheme: dark) {
+    .previewContent {
+        color-scheme: dark;
+        --background: #0a0a0a;
+        --foreground: #ededed;
+        --primary: #ffffff;
+        --primary-rgb: 255, 255, 255;
+        --muted: #1a1a1a;
+        --muted-foreground: #a0a0a0;
+        --border: #262626;
+        --input: #262626;
+    }
 }
 
 .inspector {
@@ -303,6 +327,8 @@
     flex-direction: column;
     width: 340px;
     z-index: 20;
+    min-height: 0;
+    overflow-y: auto;
 }
 
 @media (max-width: 1024px) {
@@ -314,6 +340,11 @@
 }
 
 .inspectorHeader {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: #ffffff;
+    color: #0f172a;
     padding: 1rem;
     border-bottom: 1px solid var(--border);
     display: flex;

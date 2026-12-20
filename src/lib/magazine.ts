@@ -20,6 +20,37 @@ export interface MagazineIssue {
     hidden?: boolean;
 }
 
+export interface SupportOption {
+    label: string;
+    url: string;
+}
+
+/** Optional "support the magazine" donation panel shown under the magazine card. */
+export interface MagazineSupportConfig {
+    enabled?: boolean;
+    heading?: string;
+    message?: string;
+    options?: SupportOption[];
+}
+
+export const SUPPORT_DEFAULTS = {
+    heading: "Enjoying the magazine?",
+    message: "The Raquel Ford Magazine is free to read. If you enjoyed it, a small donation helps cover the cost of producing each issue.",
+};
+
+/** Donation links that are safe to render: labelled and http(s) only. */
+export function validSupportOptions(support?: MagazineSupportConfig): SupportOption[] {
+    return (support?.options || []).filter((o) => {
+        if (!o?.label?.trim() || !o?.url) return false;
+        try {
+            const { protocol } = new URL(o.url);
+            return protocol === "https:" || protocol === "http:";
+        } catch {
+            return false;
+        }
+    });
+}
+
 export interface MagazinePromoConfig {
     issueLabel?: string;
     title?: string;
@@ -28,6 +59,7 @@ export interface MagazinePromoConfig {
     previewImages?: string[];
     downloadUrl?: string;
     pastIssues?: MagazineIssue[];
+    support?: MagazineSupportConfig;
 }
 
 export const CURRENT_ISSUE_ID = "latest";
