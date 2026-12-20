@@ -1,15 +1,14 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { BlockInstance, Category } from "@/lib/types";
 import { categoryService } from "@/lib/services/categories";
-import { mediaService } from "@/lib/services/media";
 import { Input } from "../ui/Input";
 import { Button } from "../ui/Button";
 import { Plus, Trash2 } from "lucide-react";
-import Image from "next/image";
 import styles from "./BlockInspector.module.css";
 import { MediaLibraryModal } from "./MediaLibraryModal";
+import { MagazineIssuesEditor } from "./MagazineIssuesEditor";
 import { Images } from "lucide-react";
 
 interface BlockInspectorProps {
@@ -19,9 +18,7 @@ interface BlockInspectorProps {
 
 export function BlockInspector({ block, onUpdate }: BlockInspectorProps) {
     const [categories, setCategories] = useState<Category[]>([]);
-    const [uploading, setUploading] = useState(false);
-    const [showLibrary, setShowLibrary] = useState<{ open: boolean; target: 'cover' | number }>({ open: false, target: 'cover' });
-    const coverInputRef = useRef<HTMLInputElement>(null);
+    const [showLibrary, setShowLibrary] = useState(false);
 
     useEffect(() => {
         categoryService.getCategories().then(setCategories);
@@ -167,7 +164,7 @@ export function BlockInspector({ block, onUpdate }: BlockInspectorProps) {
                                 />
                                 <button
                                     type="button"
-                                    onClick={() => setShowLibrary({ open: true, target: 'cover' })}
+                                    onClick={() => setShowLibrary(true)}
                                     style={{
                                         padding: '0 0.75rem', background: '#f1f5f9', border: '1px solid #e2e8f0',
                                         borderRadius: '4px', cursor: 'pointer'
@@ -303,260 +300,7 @@ export function BlockInspector({ block, onUpdate }: BlockInspectorProps) {
                     </>
                 );
             case 'MagazinePromo':
-                return (
-                    <>
-                        <div className={styles.fieldGroup}>
-                            <label>Title</label>
-                            <Input
-                                value={block.configJson.title || ""}
-                                onChange={(e) => handleChange('title', e.target.value)}
-                                placeholder="THE RAQUEL FORD MAGAZINE"
-                            />
-                        </div>
-                        <div className={styles.fieldGroup}>
-                            <label>Description</label>
-                            <textarea
-                                className={styles.textarea}
-                                value={block.configJson.description || ""}
-                                onChange={(e) => handleChange('description', e.target.value)}
-                            />
-                        </div>
-                        <div className={styles.fieldGroup}>
-                            <label>Cover Image</label>
-                            <input
-                                type="file"
-                                ref={coverInputRef}
-                                accept="image/*"
-                                style={{ display: 'none' }}
-                                onChange={async (e) => {
-                                    const file = e.target.files?.[0];
-                                    if (!file) return;
-                                    setUploading(true);
-                                    try {
-                                        const result = await mediaService.uploadMedia(file, 'magazine');
-                                        handleChange('coverImage', result.url);
-                                    } catch (err) {
-                                        console.error('Cover upload failed:', err);
-                                        alert('Upload failed');
-                                    } finally {
-                                        setUploading(false);
-                                        e.target.value = '';
-                                    }
-                                }}
-                            />
-                            {block.configJson.coverImage ? (
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                                    <div style={{
-                                        position: 'relative',
-                                        width: '80px',
-                                        height: '107px',
-                                        borderRadius: '4px',
-                                        border: '1px solid #e2e8f0',
-                                        overflow: 'hidden'
-                                    }}>
-                                        <Image
-                                            src={block.configJson.coverImage}
-                                            alt="Cover preview"
-                                            fill
-                                            style={{ objectFit: 'cover' }}
-                                        />
-                                    </div>
-                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                                        <button
-                                            type="button"
-                                            onClick={() => setShowLibrary({ open: true, target: 'cover' })}
-                                            style={{
-                                                padding: '4px 10px', fontSize: '0.8rem', fontWeight: 600,
-                                                background: '#f1f5f9', border: '1px solid #e2e8f0',
-                                                borderRadius: '4px', cursor: 'pointer',
-                                            }}
-                                        >
-                                            <Images size={12} style={{ marginRight: '4px' }} />
-                                            Library
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => handleChange('coverImage', '')}
-                                            style={{
-                                                padding: '4px 10px', fontSize: '0.8rem', fontWeight: 600,
-                                                background: '#fef2f2', border: '1px solid #fecaca',
-                                                borderRadius: '4px', cursor: 'pointer', color: '#dc2626',
-                                            }}
-                                        >Remove</button>
-                                    </div>
-                                </div>
-                            ) : (
-                                <div style={{ display: 'flex', gap: '0.5rem' }}>
-                                    <button
-                                        type="button"
-                                        onClick={() => coverInputRef.current?.click()}
-                                        disabled={uploading}
-                                        style={{
-                                            display: 'flex', flex: 1, alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
-                                            padding: '0.75rem 1rem', border: '2px dashed #cbd5e1', borderRadius: '6px',
-                                            background: '#fafbfc', color: '#64748b', cursor: 'pointer',
-                                            fontSize: '0.85rem', fontWeight: 500,
-                                        }}
-                                    >
-                                        {uploading ? 'Uploading...' : '📷 Upload'}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => setShowLibrary({ open: true, target: 'cover' })}
-                                        style={{
-                                            display: 'flex', flex: 1, alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
-                                            padding: '0.75rem 1rem', border: '1px solid #e2e8f0', borderRadius: '6px',
-                                            background: '#fff', color: '#0f172a', cursor: 'pointer',
-                                            fontSize: '0.85rem', fontWeight: 500,
-                                        }}
-                                    >
-                                        <Images size={20} />
-                                        <span>Library</span>
-                                    </button>
-                                </div>
-                            )}
-                        </div>
-
-                        <div className={styles.fieldGroup}>
-                            <label>Preview Images (Min 3)</label>
-                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.5rem' }}>
-                                {[0, 1, 2].map((idx) => (
-                                    <div key={idx} style={{ position: 'relative' }}>
-                                        <input
-                                            type="file"
-                                            id={`preview-${idx}`}
-                                            accept="image/*"
-                                            multiple
-                                            style={{ display: 'none' }}
-                                            onChange={async (e) => {
-                                                const files = Array.from(e.target.files || []);
-                                                if (files.length === 0) return;
-
-                                                setUploading(true);
-                                                try {
-                                                    const uploadPromises = files.map(f => mediaService.uploadMedia(f, 'magazine'));
-                                                    const results = await Promise.all(uploadPromises);
-
-                                                    const newPreviews = [...(block.configJson.previewImages || [])];
-
-                                                    // Start assigning from the clicked slot index, up to the 3 available slots
-                                                    results.forEach((res, i) => {
-                                                        if (idx + i < 3) {
-                                                            newPreviews[idx + i] = res.url;
-                                                        }
-                                                    });
-
-                                                    handleChange('previewImages', newPreviews);
-                                                } catch (err) {
-                                                    console.error('Preview batch upload failed:', err);
-                                                    alert('Batch upload failed');
-                                                } finally {
-                                                    setUploading(false);
-                                                    e.target.value = '';
-                                                }
-                                            }}
-                                        />
-                                        <div
-                                            onClick={() => setShowLibrary({ open: true, target: idx })}
-                                            style={{
-                                                aspectRatio: '3/4',
-                                                background: '#f8fafc',
-                                                border: '1px solid #e2e8f0',
-                                                borderRadius: '4px',
-                                                cursor: 'pointer',
-                                                display: 'flex',
-                                                alignItems: 'center',
-                                                justifyContent: 'center',
-                                                overflow: 'hidden',
-                                                position: 'relative'
-                                            }}
-                                        >
-                                            {block.configJson.previewImages?.[idx] ? (
-                                                <Image
-                                                    src={block.configJson.previewImages[idx]}
-                                                    alt={`Preview ${idx + 1}`}
-                                                    fill
-                                                    style={{ objectFit: 'cover' }}
-                                                />
-                                            ) : (
-                                                <span style={{ fontSize: '1.5rem', color: '#cbd5e1' }}>+</span>
-                                            )}
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-
-                        <MediaLibraryModal
-                            isOpen={showLibrary.open}
-                            onClose={() => setShowLibrary({ ...showLibrary, open: false })}
-                            onSelect={(url) => {
-                                if (showLibrary.target === 'cover') {
-                                    // Handles both Magazine cover and general image URL fields
-                                    if (block.blockType === 'BrandBanner') {
-                                        handleChange('imageUrl', url);
-                                    } else {
-                                        handleChange('coverImage', url);
-                                    }
-                                } else {
-                                    const newPreviews = [...(block.configJson.previewImages || [])];
-                                    newPreviews[showLibrary.target] = url;
-                                    handleChange('previewImages', newPreviews);
-                                }
-                            }}
-                            title={`Select ${showLibrary.target === 'cover' ? 'Image' : 'Preview Image'}`}
-                        />
-
-                        <div className={styles.fieldGroup}>
-                            <label>Download URL</label>
-                            <div style={{ display: 'flex', gap: '0.5rem' }}>
-                                <Input
-                                    value={block.configJson.downloadUrl || ""}
-                                    onChange={(e) => handleChange('downloadUrl', e.target.value)}
-                                    placeholder="https://..."
-                                    style={{ flex: 1 }}
-                                />
-                                <input
-                                    type="file"
-                                    id="magazine-pdf-upload"
-                                    accept="application/pdf"
-                                    style={{ display: 'none' }}
-                                    onChange={async (e) => {
-                                        const file = e.target.files?.[0];
-                                        if (!file) return;
-                                        setUploading(true);
-                                        try {
-                                            const result = await mediaService.uploadMedia(file, 'magazine');
-                                            handleChange('downloadUrl', result.url);
-                                        } catch (err) {
-                                            console.error('PDF upload failed:', err);
-                                            alert('Failed to upload PDF');
-                                        } finally {
-                                            setUploading(false);
-                                            e.target.value = '';
-                                        }
-                                    }}
-                                />
-                                <button
-                                    type="button"
-                                    onClick={() => document.getElementById('magazine-pdf-upload')?.click()}
-                                    style={{
-                                        padding: '0 1rem',
-                                        background: '#f1f5f9',
-                                        border: '1px solid #e2e8f0',
-                                        borderRadius: '4px',
-                                        cursor: 'pointer',
-                                        fontWeight: 600,
-                                        fontSize: '0.85rem',
-                                        whiteSpace: 'nowrap'
-                                    }}
-                                >
-                                    Upload PDF
-                                </button>
-                            </div>
-                        </div>
-                    </>
-                );
+                return <MagazineIssuesEditor config={block.configJson} onChange={onUpdate} />;
             default:
                 return <p className={styles.info}>No configuration available for this block type.</p>;
         }
@@ -565,6 +309,14 @@ export function BlockInspector({ block, onUpdate }: BlockInspectorProps) {
     return (
         <div className={styles.container}>
             {renderFields()}
+            {block.blockType === 'BrandBanner' && (
+                <MediaLibraryModal
+                    isOpen={showLibrary}
+                    onClose={() => setShowLibrary(false)}
+                    onSelect={(url) => handleChange('imageUrl', url)}
+                    title="Select Image"
+                />
+            )}
         </div>
     );
 }
