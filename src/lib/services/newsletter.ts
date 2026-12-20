@@ -14,7 +14,9 @@ const mapSubscriber = (data: any): NewsletterSubscriber => ({
 
 export const newsletterService = {
     async subscribe(email: string, firstName?: string, source: string = 'unknown') {
-        const { data, error } = await supabase
+        // No .select() after the insert: readers may add themselves but not read
+        // the subscriber list back (see supabase_security_hardening.sql).
+        const { error } = await supabase
             .from(SUBSCRIBERS_TABLE)
             .insert([{
                 email,
@@ -22,12 +24,10 @@ export const newsletterService = {
                 source,
                 status: 'pending',
                 created_at: new Date().toISOString()
-            }])
-            .select()
-            .single();
+            }]);
 
         if (error) throw error;
-        return data.id;
+        return true;
     },
 
     async getSubscribers() {
