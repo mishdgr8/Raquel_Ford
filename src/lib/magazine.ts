@@ -25,12 +25,29 @@ export interface SupportOption {
     url: string;
 }
 
+/** Bank details for donors who prefer a direct transfer to entering card details. */
+export interface BankAccount {
+    label?: string;
+    bankName?: string;
+    accountName?: string;
+    accountNumber: string;
+}
+
 /** Optional "support the magazine" donation panel shown under the magazine card. */
 export interface MagazineSupportConfig {
     enabled?: boolean;
     heading?: string;
     message?: string;
+    /** Online payment links (Paystack, PayPal...). */
     options?: SupportOption[];
+    /** Direct bank transfer details. */
+    accounts?: BankAccount[];
+    transferNote?: string;
+}
+
+/** Bank accounts that have an account number to show. */
+export function validBankAccounts(support?: MagazineSupportConfig): BankAccount[] {
+    return (support?.accounts || []).filter((a) => !!a?.accountNumber?.trim());
 }
 
 export const SUPPORT_DEFAULTS = {

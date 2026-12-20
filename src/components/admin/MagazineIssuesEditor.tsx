@@ -11,6 +11,7 @@ import {
     CURRENT_ISSUE_ID,
     MagazineIssue,
     MagazinePromoConfig,
+    BankAccount,
     MagazineSupportConfig,
     SUPPORT_DEFAULTS,
     SupportOption,
@@ -457,6 +458,7 @@ function IssueFields({ issue, onChange, onOpenLibrary, labelPlaceholder }: Issue
 }
 
 const MAX_SUPPORT_OPTIONS = 3;
+const MAX_BANK_ACCOUNTS = 2;
 
 function isValidLink(url: string) {
     try {
@@ -470,6 +472,13 @@ function isValidLink(url: string) {
 function SupportEditor({ support, onChange }: { support: MagazineSupportConfig; onChange: (s: MagazineSupportConfig) => void }) {
     const options = support.options || [];
 
+    const accounts = support.accounts || [];
+
+    const setAccount = (index: number, patch: Partial<BankAccount>) => {
+        const next = accounts.map((a, i) => (i === index ? { ...a, ...patch } : a));
+        onChange({ ...support, accounts: next });
+    };
+
     const setOption = (index: number, patch: Partial<SupportOption>) => {
         const next = options.map((o, i) => (i === index ? { ...o, ...patch } : o));
         onChange({ ...support, options: next });
@@ -480,7 +489,7 @@ function SupportEditor({ support, onChange }: { support: MagazineSupportConfig; 
             <div className={styles.sectionHeader}>
                 <div>
                     <h4 className={styles.sectionTitle}>Donations</h4>
-                    <p className={styles.hint}>Adds a &quot;Support the magazine&quot; strip under the magazine card with links to your donation pages.</p>
+                    <p className={styles.hint}>Adds a &quot;Support the magazine&quot; strip under the magazine card. Readers can give online or by bank transfer.</p>
                 </div>
             </div>
 
@@ -513,7 +522,7 @@ function SupportEditor({ support, onChange }: { support: MagazineSupportConfig; 
                         />
                     </div>
                     <div className={inspectorStyles.fieldGroup}>
-                        <label>Donation buttons (up to {MAX_SUPPORT_OPTIONS})</label>
+                        <label>Give online: payment links (up to {MAX_SUPPORT_OPTIONS})</label>
                         <p className={styles.hint}>
                             Paste the link to a donation or payment page, e.g. a Paystack payment page, PayPal.me, Stripe payment link, Buy Me a Coffee or Ko-fi. The first button is highlighted.
                         </p>
@@ -525,7 +534,7 @@ function SupportEditor({ support, onChange }: { support: MagazineSupportConfig; 
                                         <Input
                                             value={option.label}
                                             onChange={(e) => setOption(index, { label: e.target.value })}
-                                            placeholder={index === 0 ? "e.g. Donate in Naira" : "e.g. Donate in USD"}
+                                            placeholder={index === 0 ? "e.g. Donate with Paystack" : "e.g. Donate in USD (PayPal)"}
                                         />
                                         <button
                                             type="button"
@@ -555,9 +564,71 @@ function SupportEditor({ support, onChange }: { support: MagazineSupportConfig; 
                             </button>
                         )}
                         {options.length === 0 && (
-                            <p className={styles.hint}>Add at least one button with a label and link, or the section stays hidden.</p>
+                            <p className={styles.hint}>Optional. Add a payment link, bank details below, or both.</p>
                         )}
                     </div>
+
+                    <div className={inspectorStyles.fieldGroup}>
+                        <label>Bank transfer (up to {MAX_BANK_ACCOUNTS} accounts)</label>
+                        <p className={styles.hint}>
+                            For readers who&apos;d rather not enter card details. Shown with a &quot;Copy&quot; button for the account number.
+                        </p>
+                        {accounts.map((account, index) => (
+                            <div key={index} className={styles.supportOption}>
+                                <div className={styles.supportOptionRow}>
+                                    <Input
+                                        value={account.bankName || ""}
+                                        onChange={(e) => setAccount(index, { bankName: e.target.value })}
+                                        placeholder="Bank name, e.g. GTBank"
+                                    />
+                                    <button
+                                        type="button"
+                                        className={styles.iconButton}
+                                        title="Remove account"
+                                        onClick={() => onChange({ ...support, accounts: accounts.filter((_, i) => i !== index) })}
+                                    >
+                                        <Trash2 size={14} />
+                                    </button>
+                                </div>
+                                <Input
+                                    value={account.accountNumber}
+                                    onChange={(e) => setAccount(index, { accountNumber: e.target.value.replace(/[^0-9 ]/g, "") })}
+                                    placeholder="Account number"
+                                    inputMode="numeric"
+                                />
+                                <Input
+                                    value={account.accountName || ""}
+                                    onChange={(e) => setAccount(index, { accountName: e.target.value })}
+                                    placeholder="Account name"
+                                />
+                                <Input
+                                    value={account.label || ""}
+                                    onChange={(e) => setAccount(index, { label: e.target.value })}
+                                    placeholder={index === 0 ? "Label (optional), e.g. Naira" : "Label (optional), e.g. USD domiciliary"}
+                                />
+                            </div>
+                        ))}
+                        {accounts.length < MAX_BANK_ACCOUNTS && (
+                            <button
+                                type="button"
+                                className={styles.outlineButton}
+                                onClick={() => onChange({ ...support, accounts: [...accounts, { accountNumber: "" }] })}
+                            >
+                                <Plus size={16} /> Add bank account
+                            </button>
+                        )}
+                        {accounts.length > 0 && (
+                            <Input
+                                value={support.transferNote || ""}
+                                onChange={(e) => onChange({ ...support, transferNote: e.target.value })}
+                                placeholder={'Note (optional), e.g. Use "Magazine" as your reference'}
+                            />
+                        )}
+                    </div>
+
+                    {options.length === 0 && accounts.length === 0 && (
+                        <p className={styles.warning}>Add a payment link or bank account, otherwise the section stays hidden.</p>
+                    )}
                 </div>
             )}
         </section>
