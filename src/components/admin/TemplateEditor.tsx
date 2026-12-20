@@ -26,6 +26,9 @@ const AVAILABLE_BLOCKS = [
     { type: 'MagazinePromo', label: 'Magazine Promo' }
 ];
 
+const blockLabel = (type?: string) =>
+    AVAILABLE_BLOCKS.find(b => b.type === type)?.label || type || "";
+
 export function TemplateEditor({ templateId, initialData }: TemplateEditorProps) {
     const [template, setTemplate] = useState<Partial<PageTemplate>>({
         name: "",
@@ -145,7 +148,7 @@ export function TemplateEditor({ templateId, initialData }: TemplateEditorProps)
                                     <div className={styles.blockHeader}>
                                         <div className={styles.blockType}>
                                             <div className={styles.dragHandle} />
-                                            <span>{block.blockType}</span>
+                                            <span>{blockLabel(block.blockType)}</span>
                                         </div>
                                         <div className={styles.blockActions}>
                                             <button onClick={(e) => { e.stopPropagation(); moveBlock(index, 'up'); }} disabled={index === 0}><ArrowUp size={14} /></button>
@@ -177,7 +180,7 @@ export function TemplateEditor({ templateId, initialData }: TemplateEditorProps)
                     <aside className={clsx(styles.inspector, selectedBlockId && styles.inspectorOpen)}>
                         <div className={styles.inspectorHeader}>
                             <Settings size={16} />
-                            <span>Configure {selectedBlock?.blockType}</span>
+                            <span>Configure {blockLabel(selectedBlock?.blockType)}</span>
                             <button onClick={() => setSelectedBlockId(null)}><X size={14} /></button>
                         </div>
                         {selectedBlock ? (

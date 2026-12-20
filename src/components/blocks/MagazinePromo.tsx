@@ -3,9 +3,12 @@
 import { useState } from "react";
 import Image from "next/image";
 import styles from "./MagazinePromo.module.css";
+import { Heart } from "lucide-react";
 import { Button } from "../ui/Button";
 import {
     MagazinePromoConfig,
+    SUPPORT_DEFAULTS,
+    validSupportOptions,
     getVisibleIssues,
     isGoogleDriveUrl,
     issueDownloadPath,
@@ -34,6 +37,7 @@ export function MagazinePromo({ config }: MagazinePromoProps) {
 
     const previews = issue.previewImages || [];
     const opensExternalPage = isGoogleDriveUrl(issue.downloadUrl);
+    const supportOptions = config.support?.enabled ? validSupportOptions(config.support) : [];
     const tag = isLatest ? "NEW RELEASE" : `PAST ISSUE${issue.label ? ` · ${issue.label.toUpperCase()}` : ""}`;
 
     return (
@@ -127,6 +131,35 @@ export function MagazinePromo({ config }: MagazinePromoProps) {
                             </div>
                         )}
                     </div>
+
+                    {supportOptions.length > 0 && (
+                        <aside className={styles.support} aria-label="Support the magazine">
+                            <div className={styles.supportText}>
+                                <span className={styles.supportTag}>
+                                    <Heart size={12} aria-hidden="true" /> SUPPORT THE MAGAZINE
+                                </span>
+                                <h3 className={styles.supportHeading}>
+                                    {config.support?.heading?.trim() || SUPPORT_DEFAULTS.heading}
+                                </h3>
+                                <p className={styles.supportMessage}>
+                                    {config.support?.message?.trim() || SUPPORT_DEFAULTS.message}
+                                </p>
+                            </div>
+                            <div className={styles.supportActions}>
+                                {supportOptions.map((option, i) => (
+                                    <a
+                                        key={i}
+                                        href={option.url}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className={`${styles.supportButton} ${i === 0 ? styles.supportPrimary : ""}`}
+                                    >
+                                        {option.label}
+                                    </a>
+                                ))}
+                            </div>
+                        </aside>
+                    )}
                 </div>
             </div>
         </section>

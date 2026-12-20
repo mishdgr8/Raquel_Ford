@@ -1,4 +1,16 @@
 .layout {
+    /* The admin is always a light UI, even when the visitor's OS is in dark mode
+       (the public site's dark-mode variables would otherwise give light text on white). */
+    color-scheme: light;
+    --background: #ffffff;
+    --foreground: #0f172a;
+    --primary: #0f172a;
+    --primary-rgb: 15, 23, 42;
+    --muted: #f8fafc;
+    --muted-foreground: #64748b;
+    --border: #e2e8f0;
+    --input: #f1f5f9;
+    color: var(--foreground);
     display: flex;
     min-height: 100vh;
     background-color: #f8fafc;
