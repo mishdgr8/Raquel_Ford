@@ -614,3 +614,8 @@
         max-width: 440px;
     }
 }
+
+/* The footer DONATE button can link to #support; keep it clear of the sticky header. */
+.support {
+    scroll-margin-top: 120px;
+}

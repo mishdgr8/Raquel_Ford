@@ -161,7 +161,7 @@ function SupportPanel({ support }: { support: MagazineSupportConfig }) {
     const methodCount = (links.length > 0 ? 1 : 0) + (accounts.length > 0 ? 1 : 0);
 
     return (
-        <aside className={styles.support} aria-label="Support the magazine">
+        <aside id="support" className={styles.support} aria-label="Support the magazine">
             <div className={styles.supportText}>
                 <span className={styles.supportTag}>
                     <Heart size={12} aria-hidden="true" /> SUPPORT THE MAGAZINE
