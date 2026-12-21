@@ -107,7 +107,7 @@ export function Footer() {
 
                         <div className={styles.supportArea}>
                             <h3 className={styles.sectionTitle}>SUPPORT US</h3>
-                            <a href="mailto:momentswithraquel@gmail.com?subject=Support%20Media" className={styles.supportButton} aria-label="Donate to support our media">
+                            <a href="/donate" className={styles.supportButton} aria-label="Donate to support our media">
                                 DONATE
                             </a>
                         </div>
