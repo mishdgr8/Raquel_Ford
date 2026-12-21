@@ -5,7 +5,8 @@ import { analyticsService } from "@/lib/services/analytics";
 import { articleService } from "@/lib/services/articles";
 import { Article } from "@/lib/types";
 import styles from "./Analytics.module.css";
-import { BarChart3, Eye, Share2, TrendingUp } from "lucide-react";
+import { BarChart3, BookOpen, Eye, Share2, TrendingUp } from "lucide-react";
+import { magazineDownloads } from "@/lib/services/magazineDownloads";
 
 export default function AnalyticsDashboard() {
     const [loading, setLoading] = useState(true);
@@ -14,6 +15,8 @@ export default function AnalyticsDashboard() {
     const [totalShares, setTotalShares] = useState(0);
     const [topArticles, setTopArticles] = useState<{ articleId: string; views: number; title?: string }[]>([]);
     const [articles, setArticles] = useState<Article[]>([]);
+    // null = counter not set up or not readable.
+    const [magazineDownloadCount, setMagazineDownloadCount] = useState<number | null>(null);
 
     useEffect(() => {
         loadAnalytics();
@@ -22,11 +25,13 @@ export default function AnalyticsDashboard() {
     const loadAnalytics = async () => {
         setLoading(true);
         try {
-            const [metrics, allArticles] = await Promise.all([
+            const [metrics, allArticles, downloads] = await Promise.all([
                 analyticsService.getTotalMetrics(period),
                 articleService.getAllArticles(),
+                magazineDownloads.countSince(period).catch(() => null),
             ]);
 
+            setMagazineDownloadCount(downloads);
             setArticles(allArticles);
             setTotalViews(metrics.totalViews);
             setTotalShares(metrics.totalShares);
@@ -92,6 +97,17 @@ export default function AnalyticsDashboard() {
                         <p className={styles.statLabel}>Avg Views/Day</p>
                         <p className={styles.statValue}>
                             {loading ? '...' : period > 0 ? Math.round(totalViews / period).toLocaleString() : '0'}
+                        </p>
+                    </div>
+                </div>
+                <div className={styles.statCard}>
+                    <div className={styles.statIcon} style={{ color: '#b5179e', backgroundColor: '#fdf2fa' }}>
+                        <BookOpen size={20} />
+                    </div>
+                    <div>
+                        <p className={styles.statLabel}>Magazine Downloads</p>
+                        <p className={styles.statValue}>
+                            {loading ? '...' : magazineDownloadCount === null ? '–' : magazineDownloadCount.toLocaleString()}
                         </p>
                     </div>
                 </div>

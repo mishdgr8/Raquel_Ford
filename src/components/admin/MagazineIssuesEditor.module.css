@@ -411,3 +411,33 @@
     color: #166534;
     background: #dcfce7;
 }
+
+.downloadBadge,
+.downloadBadgeMuted {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-shrink: 0;
+    padding: 0.25rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.downloadBadge {
+    color: #166534;
+    background: #dcfce7;
+}
+
+.downloadBadgeMuted {
+    color: #64748b;
+    background: #f1f5f9;
+}
+
+.pastText .pastDownloads {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: #166534;
+}

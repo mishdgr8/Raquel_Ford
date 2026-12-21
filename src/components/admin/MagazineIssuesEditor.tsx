@@ -1,12 +1,13 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { ArrowDown, CalendarClock, ArrowUp, ChevronDown, ChevronRight, Eye, EyeOff, FileText, Images, Plus, Trash2, X } from "lucide-react";
+import { ArrowDown, CalendarClock, Download, ArrowUp, ChevronDown, ChevronRight, Eye, EyeOff, FileText, Images, Plus, Trash2, X } from "lucide-react";
 import { Input } from "../ui/Input";
 import { MediaLibraryModal } from "./MediaLibraryModal";
 import { mediaService } from "@/lib/services/media";
 import { magazineStorage } from "@/lib/services/magazineStorage";
+import { DownloadCounterNotSetUp, magazineDownloads } from "@/lib/services/magazineDownloads";
 import {
     CURRENT_ISSUE_ID,
     MagazineIssue,
@@ -36,6 +37,7 @@ export function MagazineIssuesEditor({ config, onChange }: MagazineIssuesEditorP
 
     const current = getCurrentIssue(config);
     const pastIssues = config.pastIssues || [];
+    const downloads = useDownloadCounts([current.downloadUrl, ...pastIssues.map((p) => p.downloadUrl)]);
 
     const updateIssue = (issueId: string, patch: Partial<MagazineIssue>) => {
         if (issueId === CURRENT_ISSUE_ID) {
@@ -124,6 +126,7 @@ export function MagazineIssuesEditor({ config, onChange }: MagazineIssuesEditorP
                         <h4 className={styles.sectionTitle}>Current issue</h4>
                         <p className={styles.hint}>Shown first on the homepage with the NEW RELEASE tag (once released, if scheduled).</p>
                     </div>
+                    <DownloadBadge downloads={downloads} url={current.downloadUrl} />
                 </div>
                 <IssueFields
                     issue={current}
@@ -176,6 +179,11 @@ export function MagazineIssuesEditor({ config, onChange }: MagazineIssuesEditorP
                                             <span className={styles.pastText}>
                                                 <strong>{issue.label || "Untitled issue"}</strong>
                                                 <span>{issue.hidden ? "Hidden from readers" : issue.downloadUrl ? "Downloadable" : "No PDF yet"}</span>
+                                                {issue.downloadUrl && downloads.counts?.[issue.downloadUrl] !== undefined && (
+                                                    <span className={styles.pastDownloads}>
+                                                        <Download size={11} /> {formatDownloads(downloads.counts[issue.downloadUrl])}
+                                                    </span>
+                                                )}
                                             </span>
                                         </button>
                                         <div className={styles.pastActions}>
@@ -695,5 +703,49 @@ function ReleaseSchedule({ releaseAt, onChange }: { releaseAt?: string; onChange
                 <p className={styles.hint}>Turn on to keep this issue hidden from readers until a date and time you choose.</p>
             )}
         </div>
+    );
+}
+
+type DownloadCounts = { counts: Record<string, number> | null; notSetUp: boolean };
+
+/** All-time download counts for the given PDF addresses, keyed by address. */
+function useDownloadCounts(urls: (string | undefined)[]): DownloadCounts {
+    const key = urls.filter(Boolean).join("\n");
+    const [state, setState] = useState<DownloadCounts>({ counts: null, notSetUp: false });
+
+    useEffect(() => {
+        let cancelled = false;
+        const list = key ? key.split("\n") : [];
+        if (list.length === 0) return;
+        magazineDownloads
+            .countsByUrl(list)
+            .then((counts) => !cancelled && setState({ counts, notSetUp: false }))
+            .catch((err) => {
+                if (cancelled) return;
+                if (err instanceof DownloadCounterNotSetUp) setState({ counts: null, notSetUp: true });
+                else console.warn("Couldn't load download counts:", err);
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [key]);
+
+    return state;
+}
+
+function formatDownloads(n: number) {
+    return `${n.toLocaleString()} download${n === 1 ? "" : "s"}`;
+}
+
+function DownloadBadge({ downloads, url }: { downloads: DownloadCounts; url?: string }) {
+    if (downloads.notSetUp) {
+        return <span className={styles.downloadBadgeMuted} title="Run supabase_magazine_downloads.sql in Supabase to start counting">Counter not set up</span>;
+    }
+    if (!url || downloads.counts?.[url] === undefined) return null;
+    return (
+        <span className={styles.downloadBadge} title="Readers who downloaded this PDF (each browser counted once a month)">
+            <Download size={13} />
+            {formatDownloads(downloads.counts[url])}
+        </span>
     );
 }
