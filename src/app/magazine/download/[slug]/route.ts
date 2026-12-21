@@ -48,8 +48,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
         const name = cookieName(issue.downloadUrl);
         const seen = request.headers.get("cookie")?.split(/;\s*/).some((c) => c.startsWith(`${name}=`));
         const userAgent = request.headers.get("user-agent") || "";
-        if (!seen && userAgent && !NOT_A_READER.test(userAgent)) {
-            await magazineDownloads.record(issue.downloadUrl, issue.label);
+        // Only remember the browser once the download was actually stored, so a
+        // failed insert (e.g. before the table was set up) doesn't block later counts.
+        if (!seen && userAgent && !NOT_A_READER.test(userAgent) && (await magazineDownloads.record(issue.downloadUrl, issue.label))) {
             response.cookies.set(name, "1", {
                 maxAge: REPEAT_WINDOW_SECONDS,
                 path: "/magazine/download",

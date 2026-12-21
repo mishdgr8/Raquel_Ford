@@ -15,7 +15,8 @@ export class DownloadCounterNotSetUp extends Error {
 async function countWhere(build: (q: ReturnType<typeof base>) => ReturnType<typeof base>) {
     const { count, error } = await build(base());
     if (error) {
-        if (isTableMissing(error)) throw new DownloadCounterNotSetUp();
+        // Missing table, or the table exists without access granted to the site.
+        if (isTableMissing(error) || error.code === "42501") throw new DownloadCounterNotSetUp();
         throw error;
     }
     return count ?? 0;
@@ -26,12 +27,24 @@ function base() {
 }
 
 export const magazineDownloads = {
-    /** Records one download. Never throws: counting must not block a download. */
-    async record(fileUrl: string, issueLabel?: string) {
-        const { error } = await supabase
-            .from(TABLE)
-            .insert([{ file_url: fileUrl.slice(0, 1000), issue_label: issueLabel?.slice(0, 200) || null }]);
-        if (error) console.warn("Magazine download not counted:", error.message);
+    /**
+     * Records one download and says whether it was stored.
+     * Never throws: counting must not block a download.
+     */
+    async record(fileUrl: string, issueLabel?: string): Promise<boolean> {
+        try {
+            const { error } = await supabase
+                .from(TABLE)
+                .insert([{ file_url: fileUrl.slice(0, 1000), issue_label: issueLabel?.slice(0, 200) || null }]);
+            if (error) {
+                console.error("Magazine download not counted:", error.code, error.message);
+                return false;
+            }
+            return true;
+        } catch (err) {
+            console.error("Magazine download not counted:", err);
+            return false;
+        }
     },
 
     /** All-time download count per PDF address (admin only). */

@@ -20,6 +20,11 @@ CREATE INDEX IF NOT EXISTS magazine_downloads_created_at_idx ON public.magazine_
 
 ALTER TABLE public.magazine_downloads ENABLE ROW LEVEL SECURITY;
 
+-- Newer Supabase projects don't expose new tables to the site automatically.
+-- Row level security below still decides who can do what.
+GRANT INSERT ON public.magazine_downloads TO anon, authenticated;
+GRANT SELECT, DELETE ON public.magazine_downloads TO authenticated;
+
 DROP POLICY IF EXISTS "Public insert" ON public.magazine_downloads;
 DROP POLICY IF EXISTS "Admin read" ON public.magazine_downloads;
 DROP POLICY IF EXISTS "Admin delete" ON public.magazine_downloads;
